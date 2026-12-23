@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f4c400"><link rel="manifest" href="manifest.json">
+<title>توك توك حالًا</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Tahoma,Arial;background:#f5f5f2;color:#171717}
+header{background:#171717;color:#f4c400;padding:22px 16px;text-align:center}
+header h1{margin:0;font-size:28px}header p{margin:8px 0 0;color:#fff}
+main{max-width:650px;margin:18px auto;padding:0 14px}.tabs{display:flex;gap:8px}
+button{border:0;border-radius:12px;padding:12px 15px;font-size:16px;font-weight:bold;cursor:pointer}
+.tabs button{flex:1;background:#ddd}.tabs button.active,.primary{background:#f4c400;color:#111}
+.card{background:#fff;border-radius:16px;padding:18px;margin-top:14px;box-shadow:0 3px 14px #0000000d}
+label{display:block;font-weight:bold;margin:13px 0 6px}input,select,textarea{width:100%;padding:13px;border:1px solid #ccc;border-radius:10px;font-size:16px;background:#fff}
+.primary{width:100%;margin-top:16px}.muted{color:#666;font-size:13px;line-height:1.7}.hidden{display:none}
+.trip{border:1px solid #eee;border-radius:12px;padding:12px;margin-top:10px}
+.pill{display:inline-block;background:#e7f7e9;color:#176b2c;padding:5px 9px;border-radius:20px;font-size:12px}
+</style></head>
+<body>
+<header><h1>🛺 توك توك حالًا</h1><p>مشوارك أقرب وأسهل</p></header>
+<main>
+<div class="tabs">
+<button class="active" data-tab="rider">الراكب</button><button data-tab="driver">السائق</button><button data-tab="admin">الإدارة</button>
+</div>
+<section id="rider" class="card">
+<h2>اطلب مشوارك</h2>
+<label>القرية</label><select id="village"><option>الزواتنة القبلية</option><option>العساكرة</option></select>
+<label>مكان الركوب</label><input id="from" placeholder="اكتب مكانك">
+<label>الوجهة</label><input id="to" placeholder="رايح فين؟">
+<label>رقم الهاتف</label><input id="phone" inputmode="tel" placeholder="01xxxxxxxxx">
+<button class="primary" id="request">إرسال طلب المشوار</button>
+<p class="muted">نسخة تجريبية: الطلب يُحفظ على هذا الجهاز فقط، ولا يصل إلى سائق آخر حتى نربط قاعدة البيانات المشتركة.</p>
+<div id="riderMsg"></div>
+</section>
+<section id="driver" class="card hidden"><h2>طلبات المشاوير</h2><div id="trips"><p class="muted">لا توجد طلبات محفوظة على هذا الجهاز حتى الآن.</p></div><p class="muted">عند ربط قاعدة البيانات ستظهر هنا طلبات الركاب من أجهزتهم.</p></section>
+<section id="admin" class="card hidden"><h2>لوحة الإدارة</h2>
+<label>إضافة قرية</label><input id="newVillage" placeholder="اسم القرية">
+<button class="primary" id="addVillage">إضافة القرية</button>
+<label>القرى المسجلة</label><div id="villages">الزواتنة القبلية، العساكرة</div>
+<p class="muted">العمولة المبدئية: 10% — الدفع: كاش — عروض السعر من السائق.</p>
+</section>
+</main>
+<script>
+const tabs=[...document.querySelectorAll('[data-tab]')];
+tabs.forEach(b=>b.onclick=()=>{tabs.forEach(x=>x.classList.toggle('active',x===b));['rider','driver','admin'].forEach(id=>document.getElementById(id).classList.toggle('hidden',id!==b.dataset.tab));});
+let trips=JSON.parse(localStorage.getItem('tukTrips')||'[]');
+function draw(){let el=document.getElementById('trips');el.innerHTML=trips.length?trips.map((t,i)=>`<div class="trip"><span class="pill">طلب تجريبي #${i+1}</span><p><b>${t.from}</b> ← ${t.to}</p><p>${t.village} — ${t.phone}</p><label>عرض السعر (جنيه)</label><input type="number" min="1" id="price${i}" placeholder="اكتب السعر"><button class="primary" onclick="offer(${i})">إرسال العرض</button><div id="offer${i}"></div></div>`).join(''):'<p class="muted">لا توجد طلبات محفوظة على هذا الجهاز حتى الآن.</p>'}
+document.getElementById('request').onclick=()=>{let t={village:village.value,from:from.value.trim(),to:to.value.trim(),phone:phone.value.trim()};if(!t.from||!t.to||!t.phone){riderMsg.textContent='من فضلك أكمل البيانات.';return;}trips.push(t);localStorage.setItem('tukTrips',JSON.stringify(trips));riderMsg.textContent='تم حفظ الطلب تجريبيًا على هذا الجهاز.';draw();};
+window.offer=i=>{let p=document.getElementById('price'+i).value;document.getElementById('offer'+i).textContent=p?'عرض السائق: '+p+' جنيه — العمولة التقديرية للتطبيق 10% ('+(p*.1).toFixed(2)+' جنيه).':'اكتب السعر أولًا.'};
+document.getElementById('addVillage').onclick=()=>{let n=newVillage.value.trim();if(!n)return;let a=JSON.parse(localStorage.getItem('tukVillages')||'["الزواتنة القبلية","العساكرة"]');if(!a.includes(n))a.push(n);localStorage.setItem('tukVillages',JSON.stringify(a));villages.textContent=a.join('، ');let o=document.createElement('option');o.textContent=n;village.appendChild(o);newVillage.value='';};
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));draw();
+</script></body></html>
